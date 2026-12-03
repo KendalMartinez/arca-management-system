@@ -1,0 +1,367 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario {
+  ADMINISTRADOR_GENERAL
+  ADMINISTRADOR_NEGOCIO
+  EMPLEADO
+}
+
+enum EstadoRegistro {
+  ACTIVO
+  INACTIVO
+}
+
+enum EstadoCurso {
+  PROGRAMADO
+  ACTIVO
+  FINALIZADO
+  CANCELADO
+}
+
+enum EstadoMatricula {
+  ACTIVA
+  ANULADA
+  FINALIZADA
+}
+
+enum EstadoAsistencia {
+  PRESENTE
+  AUSENTE
+  TARDE
+  JUSTIFICADA
+}
+
+enum EstadoConcepto {
+  PENDIENTE
+  PARCIAL
+  PAGADO
+  VENCIDO
+}
+
+enum EstadoRespaldo {
+  EXITOSO
+  FALLIDO
+}
+
+enum TipoRespaldo {
+  LOCAL
+  DISPOSITIVO_EXTERNO
+  GOOGLE_DRIVE
+}
+
+model Usuario {
+  id                  Int       @id @default(autoincrement())
+  nombre              String
+  apellidos           String
+  correo              String    @unique
+  nombreUsuario       String    @unique
+  contrasenaHash      String
+  rol                 RolUsuario
+  estado              EstadoRegistro @default(ACTIVO)
+  ultimoInicioSesion  DateTime?
+  creadoEn            DateTime  @default(now())
+  actualizadoEn       DateTime  @updatedAt
+
+  pagosRegistrados    Pago[]
+  gastosRegistrados   Gasto[]
+  respaldosGenerados  Respaldo[]
+  tokensRecuperacion  TokenRecuperacion[]
+}
+
+model TokenRecuperacion {
+  id          Int      @id @default(autoincrement())
+  usuarioId   Int
+  tokenHash   String   @unique
+  expiraEn    DateTime
+  usado       Boolean  @default(false)
+  creadoEn    DateTime @default(now())
+
+  usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([expiraEn])
+}
+
+model ConfiguracionInstitucional {
+  id            Int      @id @default(1)
+  nombreAcademia String
+  logo          String?
+  telefono      String?
+  correo        String?
+  direccion     String?
+  datosAdicionales String?
+  actualizadoEn DateTime @updatedAt
+}
+
+model ConfiguracionSmtp {
+  id            Int      @id @default(1)
+  host          String?
+  puerto        Int?
+  usuario       String?
+  contrasenaEnc String?
+  remitente     String?
+  seguridad     String?
+  actualizadoEn DateTime @updatedAt
+}
+
+model ConfiguracionRutas {
+  id                    Int      @id @default(1)
+  rutaBaseDatos          String?
+  rutaRespaldoPredeterminada String?
+  rutaTemporalPredeterminada String?
+  actualizadoEn         DateTime @updatedAt
+}
+
+model ConfiguracionGoogleDrive {
+  id                 Int      @id @default(1)
+  conectado          Boolean  @default(false)
+  cuentaCorreo       String?
+  refreshTokenEnc    String?
+  carpetaId          String?
+  carpetaNombre      String?
+  actualizadoEn      DateTime @updatedAt
+}
+
+model Curso {
+  id             Int          @id @default(autoincrement())
+  nombre         String       @unique
+  descripcion    String?
+  fechaInicio    DateTime
+  fechaFinalizacion DateTime?
+  cupo           Int
+  estado         EstadoCurso  @default(PROGRAMADO)
+  creadoEn       DateTime     @default(now())
+  actualizadoEn  DateTime     @updatedAt
+
+  horarios       HorarioCurso[]
+  matriculas     Matricula[]
+  conceptos      ConceptoCobro[]
+  gastos         Gasto[]
+  asistencias    Asistencia[]
+}
+
+model HorarioCurso {
+  id          Int      @id @default(autoincrement())
+  cursoId     Int
+  diaSemana   Int
+  horaInicio  String
+  horaFin     String
+  creadoEn    DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  curso       Curso    @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+
+  @@index([cursoId])
+}
+
+model Estudiante {
+  id            Int      @id @default(autoincrement())
+  identificacion String  @unique
+  nombre        String
+  apellidos     String
+  telefono      String?
+  correo        String?
+  direccion     String?
+  observaciones String?
+  estado        EstadoRegistro @default(ACTIVO)
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  matriculas    Matricula[]
+  asistencias   Asistencia[]
+}
+
+model Matricula {
+  id            Int              @id @default(autoincrement())
+  estudianteId  Int
+  cursoId       Int
+  fechaMatricula DateTime         @default(now())
+  estado        EstadoMatricula   @default(ACTIVA)
+  creadoEn      DateTime          @default(now())
+  actualizadoEn DateTime          @updatedAt
+
+  estudiante    Estudiante        @relation(fields: [estudianteId], references: [id], onDelete: Restrict)
+  curso         Curso             @relation(fields: [cursoId], references: [id], onDelete: Restrict)
+  conceptosAsignados ConceptoAsignado[]
+  pagos         Pago[]
+  asistencias   Asistencia[]
+
+  @@unique([estudianteId, cursoId])
+  @@index([cursoId])
+  @@index([estudianteId])
+}
+
+model Asistencia {
+  id            Int              @id @default(autoincrement())
+  matriculaId   Int
+  estudianteId  Int
+  cursoId       Int
+  fecha         DateTime
+  sesion        String?
+  estado        EstadoAsistencia
+  observacion   String?
+  creadoEn      DateTime         @default(now())
+  actualizadoEn DateTime         @updatedAt
+
+  matricula     Matricula        @relation(fields: [matriculaId], references: [id], onDelete: Restrict)
+  estudiante    Estudiante       @relation(fields: [estudianteId], references: [id], onDelete: Restrict)
+  curso         Curso            @relation(fields: [cursoId], references: [id], onDelete: Restrict)
+
+  @@unique([matriculaId, fecha, sesion])
+  @@index([cursoId, fecha])
+  @@index([estudianteId, fecha])
+}
+
+model ConceptoCobro {
+  id            Int             @id @default(autoincrement())
+  cursoId       Int
+  nombre        String
+  monto         Decimal
+  estado        EstadoRegistro  @default(ACTIVO)
+  creadoEn      DateTime        @default(now())
+  actualizadoEn DateTime        @updatedAt
+
+  curso         Curso           @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  asignaciones  ConceptoAsignado[]
+
+  @@unique([cursoId, nombre])
+  @@index([cursoId])
+}
+
+model ConceptoAsignado {
+  id                 Int             @id @default(autoincrement())
+  matriculaId        Int
+  conceptoCobroId    Int?
+  nombre             String
+  montoOriginal      Decimal
+  montoPagado        Decimal         @default(0)
+  saldoPendiente     Decimal
+  fechaVencimiento   DateTime?
+  estado             EstadoConcepto  @default(PENDIENTE)
+  ajuste             Boolean         @default(false)
+  activo             Boolean         @default(true)
+  creadoEn           DateTime        @default(now())
+  actualizadoEn      DateTime        @updatedAt
+
+  matricula          Matricula       @relation(fields: [matriculaId], references: [id], onDelete: Cascade)
+  conceptoCobro      ConceptoCobro?  @relation(fields: [conceptoCobroId], references: [id], onDelete: SetNull)
+  aplicacionesPago   PagoAplicado[]
+
+  @@index([matriculaId])
+  @@index([conceptoCobroId])
+  @@index([estado])
+}
+
+model MetodoPago {
+  id            Int             @id @default(autoincrement())
+  nombre        String          @unique
+  estado        EstadoRegistro  @default(ACTIVO)
+  creadoEn      DateTime        @default(now())
+  actualizadoEn DateTime        @updatedAt
+
+  detallesPago  DetallePago[]
+}
+
+model Pago {
+  id            Int            @id @default(autoincrement())
+  matriculaId   Int
+  registradoPorId Int
+  monto         Decimal
+  fecha         DateTime       @default(now())
+  referencia    String?
+  observacion   String?
+  creadoEn      DateTime       @default(now())
+  actualizadoEn DateTime       @updatedAt
+
+  matricula     Matricula      @relation(fields: [matriculaId], references: [id], onDelete: Restrict)
+  registradoPor Usuario        @relation(fields: [registradoPorId], references: [id], onDelete: Restrict)
+  detallesMetodo DetallePago[]
+  aplicaciones  PagoAplicado[]
+
+  @@index([fecha])
+  @@index([registradoPorId])
+}
+
+model DetallePago {
+  id            Int        @id @default(autoincrement())
+  pagoId        Int
+  metodoPagoId  Int
+  monto         Decimal
+  referencia    String?
+
+  pago          Pago       @relation(fields: [pagoId], references: [id], onDelete: Cascade)
+  metodoPago    MetodoPago @relation(fields: [metodoPagoId], references: [id], onDelete: Restrict)
+
+  @@index([pagoId])
+  @@index([metodoPagoId])
+}
+
+model PagoAplicado {
+  id                 Int               @id @default(autoincrement())
+  pagoId             Int
+  conceptoAsignadoId Int
+  montoAplicado      Decimal
+  creadoEn           DateTime          @default(now())
+
+  pago               Pago              @relation(fields: [pagoId], references: [id], onDelete: Cascade)
+  conceptoAsignado   ConceptoAsignado  @relation(fields: [conceptoAsignadoId], references: [id], onDelete: Restrict)
+
+  @@unique([pagoId, conceptoAsignadoId])
+  @@index([conceptoAsignadoId])
+}
+
+model CategoriaGasto {
+  id            Int             @id @default(autoincrement())
+  nombre        String          @unique
+  estado        EstadoRegistro  @default(ACTIVO)
+  creadoEn      DateTime        @default(now())
+  actualizadoEn DateTime        @updatedAt
+
+  gastos        Gasto[]
+}
+
+model Gasto {
+  id              Int             @id @default(autoincrement())
+  cursoId         Int
+  categoriaId     Int
+  registradoPorId Int
+  fecha           DateTime
+  monto           Decimal
+  detalle         String
+  observacion     String?
+  creadoEn        DateTime        @default(now())
+  actualizadoEn   DateTime        @updatedAt
+
+  curso           Curso           @relation(fields: [cursoId], references: [id], onDelete: Restrict)
+  categoria       CategoriaGasto  @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  registradoPor   Usuario         @relation(fields: [registradoPorId], references: [id], onDelete: Restrict)
+
+  @@index([cursoId])
+  @@index([categoriaId])
+  @@index([fecha])
+}
+
+model Respaldo {
+  id            Int             @id @default(autoincrement())
+  generadoPorId Int
+  tipo          TipoRespaldo
+  nombreArchivo String
+  ruta          String?
+  tamanoBytes   Int?
+  estado        EstadoRespaldo
+  detalleError  String?
+  creadoEn      DateTime        @default(now())
+
+  generadoPor   Usuario         @relation(fields: [generadoPorId], references: [id], onDelete: Restrict)
+
+  @@index([tipo])
+  @@index([estado])
+  @@index([creadoEn])
+}

@@ -1,0 +1,14 @@
+import express from "express";
+import helmet from "helmet";
+
+const app = express();
+
+app.disable("x-powered-by");
+app.use(helmet());
+app.use(express.json({ limit: "1mb" }));
+
+app.get("/api/health", (_request, response) => {
+  response.json({ status: "ok" });
+});
+
+export default app;
