@@ -1,0 +1,212 @@
+@baseUrl = http://127.0.0.1:4510
+@nombreUsuario = kendal
+@contrasena = {{$dotenv ARCA_ADMIN_PASSWORD}}
+@accessToken = {{iniciarSesion.response.body.$.accessToken}}
+@academia = ARCA
+@telefono = 7082 0395
+@direccion = Dirección de la academia
+@correoInstitucion = kendal.martinez.digital@gmail.com
+@correoSmtp = kendal.martinez.digital@gmail.com
+@correoDrive = kendal.martinez.digital@gmail.com
+
+### Iniciar sesión con correo o nombre de usuario
+# @name iniciarSesion
+POST {{baseUrl}}/api/autenticacion/login
+Content-Type: application/json
+
+{
+  "identificador": "{{nombreUsuario}}",
+  "contrasena": "{{contrasena}}"
+}
+
+### Guardar datos institucionales. La dirección se edita por separado
+PUT {{baseUrl}}/api/configuracion/institucional
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "nombreAcademia": "{{academia}}",
+  "telefono": "{{telefono}}",
+  "correo": "{{correoInstitucion}}"
+}
+
+### Cambiar solo el teléfono de una institución existente
+# @name cambiarTelefono
+PATCH {{baseUrl}}/api/configuracion/institucional
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "telefono": "{{telefono}}"
+}
+
+### Cambiar solo el correo institucional
+# @name cambiarCorreoInstitucional
+PATCH {{baseUrl}}/api/configuracion/institucional
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "correo": "{{correoInstitucion}}"
+}
+
+### Cambiar solo la dirección
+# @name cambiarDireccion
+PATCH {{baseUrl}}/api/configuracion/institucional
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "direccion": "{{direccion}}"
+}
+
+### Guardar Gmail conservando la clave de la misma cuenta
+PUT {{baseUrl}}/api/configuracion/smtp
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "host": "smtp.gmail.com",
+  "puerto": 587,
+  "usuario": "{{correoSmtp}}",
+  "remitente": "{{correoSmtp}}",
+  "seguridad": "TLS"
+}
+
+### Opcional. Configurar otra cuenta o cambiar la clave de aplicación de Gmail
+# @name cambiarClaveGmail
+# @prompt claveGmail Contraseña de aplicación de Gmail, sin espacios
+PATCH {{baseUrl}}/api/configuracion/smtp
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "host": "smtp.gmail.com",
+  "puerto": 587,
+  "usuario": "{{correoSmtp}}",
+  "remitente": "{{correoSmtp}}",
+  "seguridad": "TLS",
+  "contrasena": "{{claveGmail}}"
+}
+
+### Comprobar conexión SMTP sin enviar correo
+POST {{baseUrl}}/api/configuracion/smtp/probar
+Authorization: Bearer {{accessToken}}
+
+### Guardar rutas preferidas. La base en uso sigue determinada por DATABASE_URL
+PUT {{baseUrl}}/api/configuracion/rutas
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "rutaBaseDatos": "%LOCALAPPDATA%/ARCA/BaseDatos",
+  "rutaRespaldoPredeterminada": "%LOCALAPPDATA%/ARCA/Respaldos",
+  "rutaTemporalPredeterminada": "%LOCALAPPDATA%/ARCA/Temporal",
+  "rutaReportes": "%LOCALAPPDATA%/ARCA/Reportes",
+  "rutaLogs": "%LOCALAPPDATA%/ARCA/Logs"
+}
+
+### Preparar cuenta de Drive sin conectar. Esto borra una conexión anterior
+# @name prepararDrive
+PUT {{baseUrl}}/api/configuracion/google-drive
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "conectado": false,
+  "cuentaCorreo": "{{correoDrive}}"
+}
+
+### Subir ARCA-prueba.txt a Mi unidad. Solo si la cuenta coincide. Cada envío crea un archivo.
+# @prompt accesoGoogle Access token temporal de Google con permiso drive.file
+POST {{baseUrl}}/api/configuracion/google-drive/probar
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "cuentaCorreo": "{{correoDrive}}",
+  "accessToken": "{{accesoGoogle}}"
+}
+
+### Opcional. Guardar credencial OAuth ya obtenida
+# @name guardarDrive
+# @prompt oauth Refresh token OAuth de la cuenta de Drive
+PUT {{baseUrl}}/api/configuracion/google-drive
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "conectado": true,
+  "cuentaCorreo": "{{correoDrive}}",
+  "refreshToken": "{{oauth}}"
+}
+
+### Guardar política. Puedes enviar solo los campos que cambien
+PUT {{baseUrl}}/api/configuracion/seguridad
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "intentosMaximos": 5,
+  "bloqueoMinutos": 15,
+  "accesoMinutos": 15,
+  "renovacionDias": 5,
+  "recuperacionMinutos": 60,
+  "longitudMinima": 12,
+  "cierreGlobal": true,
+  "registrarEventos": true
+}
+
+### Consultar institucional
+GET {{baseUrl}}/api/configuracion/institucional
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Consultar smtp
+GET {{baseUrl}}/api/configuracion/smtp
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Consultar rutas
+GET {{baseUrl}}/api/configuracion/rutas
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Consultar google-drive
+GET {{baseUrl}}/api/configuracion/google-drive
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Consultar seguridad
+GET {{baseUrl}}/api/configuracion/seguridad
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Consultar seguridad/eventos
+GET {{baseUrl}}/api/configuracion/seguridad/eventos
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Opcional. Retirar credenciales SMTP al entregar
+# @name retirarSmtp
+PUT {{baseUrl}}/api/configuracion/smtp
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "usuario": null,
+  "contrasena": null,
+  "remitente": null,
+  "host": null,
+  "puerto": null
+}
+
+### Opcional. Borrar cuenta y token de Drive
+# @name desvincularDrive
+PUT {{baseUrl}}/api/configuracion/google-drive
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "conectado": false
+}

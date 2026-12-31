@@ -43,3 +43,28 @@ h1 {
   margin-bottom: 0.75rem;
   color: #12233f;
 }
+
+button, input, select { font: inherit; border-radius: .55rem; padding: .75rem 1rem; border: 1px solid #cbd6e6; color: inherit; background: white; }
+button { cursor: pointer; font-weight: 600; font-size: .9rem; }
+button:hover { background: #edf3fc; }
+button:disabled { opacity: .6; cursor: wait; }
+button.principal { background: #214f90; border-color: #214f90; color: white; }
+button.principal:hover { background: #173d75; }
+.ajustes header, .ajustes nav, .ajustes footer { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.ajustes header { justify-content: space-between; }
+.ajustes .enlace { border: none; color: #214f90; }
+.ajustes nav { border-bottom: 1px solid #dce4ef; padding-bottom: 1rem; }
+.ajustes nav button { border: 0; }
+.ajustes [aria-pressed=true], .ajustes [role=status] { background: #e9f2ff; color: #17477f; }
+.ajustes [role=status] { padding: 1rem; border-radius: .5rem; }
+.ajustes fieldset { display: grid; gap: 1rem; padding: 0; margin: 1rem 0 0; border: none; min-width: 0; }
+.ajustes label { display: grid; gap: .4rem; font-size: .92rem; font-weight: 600; min-width: 0; }
+.ajustes input, .ajustes select { min-width: 0; width: 100%; font-weight: 400; }
+.ajustes .par { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
+.ajustes p, .ajustes small { line-height: 1.5; color: #475c77; margin: .5rem 0; }
+.ajustes footer { margin-top: .6rem; }
+@media (max-width: 550px) {
+  .app-shell { padding: .75rem; }
+  .welcome-card { padding: 1.2rem; }
+  .ajustes h1 { font-size: 1.55rem; }
+}

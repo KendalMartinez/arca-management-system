@@ -1,0 +1,81 @@
+@baseUrl = http://127.0.0.1:4510
+@correo = kendallmr060@gmail.com
+@nombreUsuario = kendal
+@contrasena = {{$dotenv ARCA_ADMIN_PASSWORD}}
+@accessToken = {{iniciarSesion.response.body.$.accessToken}}
+
+# Cada creación genera un empleado nuevo. Ejecuta las solicitudes en orden.
+@nombreEmpleado = Ejemplo
+@apellidosEmpleado = Empleado
+@correoEmpleado = empleado{{$timestamp}}@arca.local
+@nombreUsuarioEmpleado = empleado{{$timestamp}}
+@contrasenaEmpleado = Empleado-Arca-2026!
+@rolEmpleado = EMPLEADO
+@nombreActualizado = Empleado Actualizado
+@estadoInactivo = INACTIVO
+@estadoActivo = ACTIVO
+@empleadoId = {{crearEmpleado.response.body.$.usuario.id}}
+
+### Iniciar sesión con correo o nombre de usuario
+# @name iniciarSesion
+POST {{baseUrl}}/api/autenticacion/login
+Content-Type: application/json
+
+{
+  "identificador": "{{nombreUsuario}}",
+  "contrasena": "{{contrasena}}"
+}
+
+### Listar usuarios que están bajo la jerarquía del Administrador General
+GET {{baseUrl}}/api/usuarios
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Crear empleado
+# @name crearEmpleado
+POST {{baseUrl}}/api/usuarios
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{nombreEmpleado}}",
+  "apellidos": "{{apellidosEmpleado}}",
+  "correo": "{{correoEmpleado}}",
+  "nombreUsuario": "{{nombreUsuarioEmpleado}}",
+  "contrasena": "{{contrasenaEmpleado}}",
+  "rol": "{{rolEmpleado}}"
+}
+
+### Consultar el empleado creado
+GET {{baseUrl}}/api/usuarios/{{empleadoId}}
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Actualizar datos del empleado
+PATCH {{baseUrl}}/api/usuarios/{{empleadoId}}
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{nombreActualizado}}"
+}
+
+### Desactivar empleado y revocar sus sesiones
+# @name desactivarEmpleado
+PATCH {{baseUrl}}/api/usuarios/{{empleadoId}}/estado
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "estado": "{{estadoInactivo}}"
+}
+
+### Reactivar empleado (deberá volver a iniciar sesión)
+# @name reactivarEmpleado
+PATCH {{baseUrl}}/api/usuarios/{{empleadoId}}/estado
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "estado": "{{estadoActivo}}"
+}

@@ -1,0 +1,102 @@
+@baseUrl = http://127.0.0.1:4510
+@correo = kendallmr060@gmail.com
+@nombreUsuario = kendal
+@contrasena = {{$dotenv ARCA_ADMIN_PASSWORD}}
+@accessToken = {{iniciarSesion.response.body.$.accessToken}}
+@refreshToken = {{iniciarSesion.response.body.$.refreshToken}}
+@nombre = Administracion
+@apellidos = ARCA
+@correoPerfil = {{correo}}
+@nombreUsuarioPerfil = {{nombreUsuario}}
+
+### Ver si la base requiere el primer administrador
+GET {{baseUrl}}/api/autenticacion/estado-inicial
+Accept: application/json
+
+### Inicializar una única cuenta de Administrador General (editar datos antes de enviar)
+POST {{baseUrl}}/api/autenticacion/configuracion-inicial
+Content-Type: application/json
+
+{
+  "nombre": "Administracion",
+  "apellidos": "ARCA",
+  "correo": "{{correo}}",
+  "nombreUsuario": "{{nombreUsuario}}",
+  "contrasena": "{{contrasena}}"
+}
+
+### Iniciar sesión con correo o nombre de usuario
+# @name iniciarSesion
+POST {{baseUrl}}/api/autenticacion/login
+Content-Type: application/json
+
+{
+  "identificador": "{{nombreUsuario}}",
+  "contrasena": "{{contrasena}}"
+}
+
+### Ver la sesión autenticada
+GET {{baseUrl}}/api/autenticacion/sesion
+Authorization: Bearer {{accessToken}}
+Accept: application/json
+
+### Editar mi perfil. Indica los datos nuevos y la contraseña actual
+PATCH {{baseUrl}}/api/autenticacion/perfil
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "nombre": "{{nombre}}",
+  "apellidos": "{{apellidos}}",
+  "correo": "{{correoPerfil}}",
+  "nombreUsuario": "{{nombreUsuarioPerfil}}",
+  "contrasenaActual": "{{contrasena}}"
+}
+
+### Renovar y rotar el refresh token; se invalida el anterior
+# @name renovarSesion
+POST {{baseUrl}}/api/autenticacion/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### Cerrar sesión (el access token conserva validez hasta 15 minutos)
+POST {{baseUrl}}/api/autenticacion/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{renovarSesion.response.body.$.refreshToken}}"
+}
+
+### Opcional, volver a iniciar sesión antes de cambiar contraseña; invalida los refresh tokens actuales
+PATCH {{baseUrl}}/api/autenticacion/contrasena
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "contrasenaActual": "{{contrasena}}",
+  "contrasenaNueva": "Nueva-Arca-2026!Clave"
+}
+
+### Solicitar recuperación por correo (requiere SMTP configurado)
+POST {{baseUrl}}/api/autenticacion/recuperacion
+Content-Type: application/json
+
+{
+  "correo": "{{correo}}"
+}
+
+### Restablecer contraseña con el código recibido por correo
+POST {{baseUrl}}/api/autenticacion/recuperacion/restablecer
+Content-Type: application/json
+
+{
+  "token": "{{$dotenv ARCA_RESET_TOKEN}}",
+  "contrasenaNueva": "{{$dotenv ARCA_ADMIN_PASSWORD}}"
+}
+
+### Cerrar todas mis sesiones, incluso la actual
+POST {{baseUrl}}/api/autenticacion/logout-todas
+Authorization: Bearer {{accessToken}}

@@ -66,6 +66,9 @@ model Usuario {
   rol                 RolUsuario
   estado              EstadoRegistro @default(ACTIVO)
   ultimoInicioSesion  DateTime?
+  intentosFallidos    Int @default(0)
+  bloqueoHasta        DateTime?
+  versionSesion       Int @default(0)
   creadoEn            DateTime  @default(now())
   actualizadoEn       DateTime  @updatedAt
 
@@ -73,6 +76,7 @@ model Usuario {
   gastosRegistrados   Gasto[]
   respaldosGenerados  Respaldo[]
   tokensRecuperacion  TokenRecuperacion[]
+  tokensSesion        TokenSesion[]
 }
 
 model TokenRecuperacion {
@@ -84,6 +88,20 @@ model TokenRecuperacion {
   creadoEn    DateTime @default(now())
 
   usuario     Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@index([expiraEn])
+}
+
+model TokenSesion {
+  id          Int       @id @default(autoincrement())
+  usuarioId   Int
+  tokenHash   String    @unique
+  expiraEn    DateTime
+  revocadoEn  DateTime?
+  creadoEn    DateTime  @default(now())
+
+  usuario     Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
 
   @@index([usuarioId])
   @@index([expiraEn])
@@ -116,6 +134,8 @@ model ConfiguracionRutas {
   rutaBaseDatos          String?
   rutaRespaldoPredeterminada String?
   rutaTemporalPredeterminada String?
+  rutaReportes String?
+  rutaLogs String?
   actualizadoEn         DateTime @updatedAt
 }
 
@@ -364,4 +384,23 @@ model Respaldo {
   @@index([tipo])
   @@index([estado])
   @@index([creadoEn])
+}
+
+model PoliticaSeguridad {
+  id Int @id @default(1)
+  intentosMaximos Int @default(5)
+  bloqueoMinutos Int @default(15)
+  accesoMinutos Int @default(15)
+  renovacionDias Int @default(5)
+  recuperacionMinutos Int @default(60)
+  longitudMinima Int @default(12)
+  cierreGlobal Boolean @default(true)
+  registrarEventos Boolean @default(true)
+}
+
+model EventoSeguridad {
+  id Int @id @default(autoincrement())
+  usuarioId Int?
+  evento String
+  creadoEn DateTime @default(now())
 }
