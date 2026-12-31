@@ -9,3 +9,4 @@ coverage/
 *.tsbuildinfo
 backend/prisma/datos/*.db
 backend/prisma/datos/*.db-*
+backend/http/**/*.local.http

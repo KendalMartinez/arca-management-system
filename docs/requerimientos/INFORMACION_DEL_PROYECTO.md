@@ -1,4 +1,4 @@
-# Informacion del proyecto - Academia ARCA
+﻿# Informacion del proyecto - Academia ARCA
 
 ## 1. Identificacion general
 
@@ -148,6 +148,7 @@ arca-management-system/
       middleware/
       modules/
         administracion-seguridad/
+          rutas.ts
           autenticacion/
           configuracion/
           usuarios/
@@ -164,8 +165,11 @@ arca-management-system/
           reportes/
           respaldos/
       routes/
+        api.ts
       services/
       utils/
+    tests/integracion/administracion-seguridad/
+      rutas.test.mjs
     package.json
     tsconfig.json
   frontend/
@@ -194,6 +198,13 @@ arca-management-system/
       main.ts
       preload.ts
 ```
+
+En Administración y Seguridad, `app.ts` monta `/api` y `routes/api.ts` registra
+el subsistema. El archivo `modules/administracion-seguridad/rutas.ts` asigna
+los prefijos de autenticación, usuarios y configuración. Cada módulo define
+sus operaciones y permisos. Para agregar un recurso al subsistema basta con
+montar su router en el archivo del subsistema. Consulte el
+[plan de rutas](PLAN_BACKEND.md) y las [pruebas HTTP](../../backend/http/README.md).
 
 Los módulos del backend conservan los subtemas funcionales dentro de sus
 grupos (por ejemplo, asistencia, conceptos de cobro y respaldos). Cada módulo
@@ -321,16 +332,44 @@ Este modelo conserva los montos historicos: modificar un concepto general no mod
 - Las rutas, servicios y pantallas deben validar permisos por rol.
 - Se aplicaran relaciones restrictivas para evitar eliminar informacion historica activa.
 
-## 13. Pendientes antes de iniciar implementacion
+### Reglas implementadas en Administración y Seguridad
 
-- Crear el proyecto npm y las dependencias del backend.
-- Crear el proyecto React y Electron.
-- Definir el formato de las variables de entorno.
-- Agregar el archivo `.env` real sin secretos versionados.
-- Ejecutar una migracion inicial de Prisma.
-- Implementar el esquema completo de pantallas.
-- Implementar autenticacion, JWT y Refresh Token.
-- Implementar middlewares de autorizacion.
-- Crear pruebas unitarias e integracion.
-- Definir el formato y cifrado de la configuracion sensible.
-- Confirmar la version minima de Windows.
+- La inicialización crea un único Administrador General cuando no existen usuarios.
+- El Administrador General administra Administradores del Negocio y Empleados;
+  el Administrador del Negocio administra Empleados. Ningún rol puede elevar
+  su propio nivel ni administrar su propia cuenta desde el módulo de usuarios.
+- Las cuentas se desactivan en lugar de eliminarse; su desactivación revoca los
+  refresh tokens. Los access tokens expiran a los 15 minutos.
+- Los refresh tokens JWT expiran a los 5 días, se almacenan mediante hash y se
+  rotan al renovar la sesión.
+- La configuración SMTP y el refresh token de Google Drive se cifran con
+  `CONFIGURACION_SECRETO`; sus valores nunca se devuelven en las respuestas API.
+- La recuperación de contraseña envía un código de un solo uso por SMTP, válido
+  por una hora. Google Drive requiere un refresh token OAuth previamente
+  obtenido; el backend no realiza el flujo OAuth.
+- La contraseña requiere al menos 12 caracteres, una mayúscula, una minúscula y
+  un número.
+
+### Ajustes del Administrador General por HTTP
+
+La [guía HTTP](../../backend/http/README.md) describe el perfil propio y el
+cambio de cuenta SMTP. La edición del perfil requiere la contraseña actual y
+excluye rol y estado. El módulo de usuarios sigue reservado a subordinados.
+
+Los plazos y mínimos anteriores son valores iniciales. En
+`/api/configuracion/seguridad` se pueden modificar los intentos (1–20),
+bloqueo (1–1440 minutos), acceso (1–60 minutos), renovación (1–30 días),
+recuperación (1–60 minutos), longitud mínima (12–72), cierre global y eventos.
+Se inicia con cinco intentos, bloqueo de quince minutos y ambas opciones
+activadas. El límite de bcrypt es de 72 bytes.
+
+## 13. Pendientes
+
+- Completar la interfaz React y la integración con Electron.
+- Implementar el resto de los subsistemas.
+- Ampliar las pruebas con casos de permisos, errores y expiración de tokens.
+- Validar la entrega SMTP y la integración con Google Drive con cuentas de prueba.
+- Confirmar la versión mínima de Windows.
+
+Las solicitudes del backend y la prueba de integración local se describen en
+[Solicitudes HTTP](../../backend/http/README.md).
